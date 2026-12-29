@@ -1,0 +1,6 @@
+/target/
+
+# diff-impact's own cache, including SQLite's WAL side files
+.diff-impact-cache.db*
+
+.DS_Store

@@ -1,0 +1,2 @@
+# Fixtures are compared byte for byte, so every platform checks out LF.
+* text=auto eol=lf

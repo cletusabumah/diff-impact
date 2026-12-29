@@ -101,7 +101,9 @@ src/frameworks/  rule engine; rules/*.toml
 src/testing/     pytest, jest, vitest: discovery and arguments
 src/cache/       SQLite schema and access
 src/report/      text, json, mermaid, markdown
-tests/fixtures/  small repos with expected results
+tests/it/        integration tests, built as one binary
+tests/fixtures/  sample code and small repos with expected results
+docs/spikes/     results of technical spikes
 validation/      fault-injection harness and pinned test corpus
 ```
 
@@ -113,7 +115,7 @@ Versions as of 2026-12-29. The minimum supported Rust version is 1.95, set by `o
 | --- | --- | --- |
 | `tree-sitter` | 0.27.3 | Accepts grammar ABI 13 to 15 |
 | `tree-sitter-python`, `tree-sitter-javascript` | 0.25.0 | |
-| `tree-sitter-typescript` | 0.23.2 | Last released November 2024. Coverage of newer syntax is checked in M0 |
+| `tree-sitter-typescript` | 0.23.2 | Last released November 2024. Known gaps are listed in `docs/spikes/m0-typescript-syntax.md` |
 | `oxc_resolver` | 11.25.1 | tsconfig paths, `exports`, project references. Its `FileSystem` trait allows reading from a git snapshot [2] |
 | `petgraph` | 0.8.3 | |
 | `rusqlite` | 0.44.0 | `bundled`, so there is no system SQLite dependency |
@@ -135,7 +137,7 @@ Versions as of 2026-12-29. The minimum supported Rust version is 1.95, set by `o
 | Import line | Symbols that use the imported name. If none do, `<module>` |
 | Other top-level code | `<module>` |
 | Deleted or renamed symbol | The old symbol, in the base graph |
-| Region with a parse error | The whole file |
+| File with a parse error | The whole file |
 | Test added or edited | That test |
 
 ### Resolution
@@ -232,7 +234,8 @@ Risk is a level with a stated reason. High means a breaking change reaches an en
 ### TypeScript and JavaScript
 
 - **Files:** `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`.
-- **Modules:** ESM, CommonJS, barrels, `export *`, `import type`, and dynamic imports with literal paths. Workspace packages are aliased from each `package.json`, so `node_modules` isn't needed. Packages whose `exports` point at build output are mapped back to source, or treated as a whole-package dependency when that fails.
+- **Modules:** ESM, CommonJS, barrels, `export *`, `import type`, and dynamic imports with literal paths. Each workspace package gets a virtual `node_modules` link inside the snapshot, so its `exports` rules apply and no install is needed. Packages whose `exports` point at build output are mapped back to source, or treated as a whole-package dependency when that fails.
+- **Grammars:** `.ts` files use the TypeScript grammar, `.tsx` the TSX grammar, and JavaScript files the JavaScript grammar. The extractor corrects the constructs that the TypeScript grammar misreads without reporting an error (`docs/spikes/m0-typescript-syntax.md`).
 - **Types:** `import type` edges carry signature changes only.
 - **Jest and Vitest:** `describe`/`it`/`test`, `.each`, setup files, and `jest.mock`/`vi.mock` as references. Vitest 3 and later accept `file:line` [3]. For Jest, `run` starts one invocation per file with that file's name pattern, because `-t` applies to every selected file.
 - **Tracing:** V8 function coverage collected per test.
@@ -381,7 +384,7 @@ Published figures always come from measured runs.
 | Isolated tracing is slow on large suites | Run it on a schedule and re-record only tests whose records are no longer valid |
 | String-based registration or runtime injection hides an edge | Framework rules, manual edges and always-run tests. Traces that show an edge missing from the static graph are reported as analyzer bugs |
 | Value flow or relinking is too slow at 500k lines | Measured in M2. If needed, cache the linked graph by git tree hash |
-| The TypeScript grammar falls behind the language | Files with parse errors are treated as changed or referenced as a whole |
+| The TypeScript grammar falls behind the language | Files with parse errors are treated as changed or referenced as a whole. A table of syntax samples fails the build when a grammar's behavior changes |
 | `oxc_resolver` changes often | Pinned, and kept behind an internal trait |
 
 Calls between services over HTTP, runtime configuration values and database schema effects are out of scope for 1.0, apart from manual edges.
